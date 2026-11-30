@@ -21,8 +21,3 @@ The repository adopts the shared engineering workflow through a pinned
 - Each future skill has a clear scope, valid frontmatter, and usable references.
 - Executable skill resources include verification appropriate to their behavior.
 - Credentials and machine-specific key paths remain untracked.
-
-## Open decisions
-
-The first skill and its requirements will be selected separately. This bootstrap
-does not import existing installed skills or add an installer or publishing system.

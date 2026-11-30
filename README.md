@@ -1,7 +1,11 @@
 # Skills
 
 A collection of reusable agent skills for programming languages and other tasks.
-No skills have been added yet.
+
+## Available skills
+
+- [c-programming](c-programming/SKILL.md) covers naming, error handling, and
+  defensive programming when writing or reviewing C source.
 
 Each skill lives in its own directory with a `SKILL.md` entrypoint. Its YAML
 frontmatter declares the skill name and when to use it; the body contains focused
