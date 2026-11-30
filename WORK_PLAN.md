@@ -39,6 +39,7 @@ against `master`; GitHub confirmed the review request for `mongilyov`. Local
 checks pass. CI lookup was attempted twice but network/TLS timeouts prevented
 retrieving results; no passing CI result is claimed.
 
-## Later increments
+## Increment 02: Publish the C programming skill
 
-Choose the first skill and agree on its scope before adding it.
+- [x] 02.1 Add the existing `c-programming` skill and link it from the README.
+  Depends on 01.1–01.4. Verify the YAML frontmatter, local links, and whitespace.
