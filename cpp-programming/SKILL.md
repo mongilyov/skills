@@ -65,6 +65,10 @@ and braces on every control-flow body.
 
 ## Error handling
 
+- Prefer exception-free error handling. Avoid introducing new throws or
+  exception types. When an existing API throws and handling is necessary,
+  catch the specific exception where the code can recover or translate it
+  into the project's error type.
 - Use the project's error convention. Use `std::optional<T>` when a missing value
   is the only information a caller needs. When callers need a reason, use the
   project's result type or `std::expected<T, E>` if the C++23 library supports it.
