@@ -50,3 +50,9 @@ retrieving results; no passing CI result is claimed.
   and link it from the README. Depends on 02.1 for the skill structure. Verify
   the YAML frontmatter, local links, workflow pin, and whitespace. Compile and
   exercise the standard-library examples.
+
+## Increment 04: Publish the unit-testing skill
+
+- [x] 04.1 Add a language-agnostic `unittest` skill and link it from the README.
+  Verify the frontmatter, local links, workflow pin, and whitespace. Review the
+  guidance and example for portability across test frameworks and languages.
