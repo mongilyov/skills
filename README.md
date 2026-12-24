@@ -8,6 +8,8 @@ A collection of reusable agent skills for programming languages and other tasks.
   defensive programming when writing or reviewing C source.
 - [cpp-programming](cpp-programming/SKILL.md) covers ownership, lifetimes,
   interfaces, error handling, and testing when writing or reviewing C++.
+- [unittest](unittest/SKILL.md) covers designing, writing, reviewing, and
+  debugging unit tests in any programming language.
 
 Each skill lives in its own directory with a `SKILL.md` entrypoint. Its YAML
 frontmatter declares the skill name and when to use it; the body contains focused
