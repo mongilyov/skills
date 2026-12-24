@@ -1,16 +1,9 @@
 ---
 name: c-programming
 description: >-
-  The house style for writing C code (the C language specifically — NOT C++, NOT
-  Go, NOT Objective-C). Use this whenever you write, edit, review, or refactor C
-  source (.c/.h files): idioms, naming, the goto-cleanup error pattern, and the
-  defensive-programming battery. Trigger this even when the request is a small
-  snippet, a "quick" C function, a bug fix in existing C, or platform glue
-  (POSIX/Win32) — anything where the deliverable is C code should follow these
-  conventions, not generic defaults. Formatting (whitespace, braces, pointer
-  style, include order) is out of scope here — that's enforced by clang-format
-  in the build/CI pipeline, not by the model. Do NOT use for C++, Go, Rust, or
-  other languages.
+  Write, edit, review, or refactor C source and headers, including C snippets
+  and POSIX or Win32 code written in C. Apply house conventions for naming,
+  interfaces, error handling, input validation, testing, and clang-format.
 ---
 
 # C Programming Style
@@ -26,12 +19,18 @@ The examples throughout are C. Do not silently promote code to C++ idioms
 (no `//`-only files, no `new`, no references, no `nullptr`, no templates). Plain
 C, compilable as C.
 
-Formatting — indentation, brace placement, pointer-`*` binding, include
-sorting — isn't covered here. That's mechanical, and it's already enforced by
-clang-format in the build/CI pipeline regardless of how the code is initially
-written, so don't spend effort matching exact whitespace. What follows is
-everything a formatter can't decide for you: naming, error-handling structure,
-and defensive coding.
+## Formatting
+
+Format changed C source and headers with `clang-format` before delivery. Run
+the project's formatting script, harness, or build target when it provides one.
+Use the project's formatter version and configuration. If the project has no
+formatting entry point, run `clang-format` on the changed `.c` and `.h` files.
+Review the resulting diff and run the project's format check when available.
+
+The house style uses four-space indentation, a 120-column limit, and braces
+around every control-flow body, including single-statement branches and loops.
+Use these defaults when the project has no formatter configuration. Let
+`clang-format` handle wrapping, whitespace, and include ordering.
 
 ## Naming
 
@@ -39,13 +38,35 @@ and defensive coding.
   `error_code`).
 - Macros, constants, and error codes: `UPPER_SNAKE_CASE` (`PIPE_NAME`,
   `ERROR_SUCCESS`, `ERROR_MORE_DATA`).
+- Name a size or length after the object it measures, such as `payload_size`
+  for `payload`. Use named constants for protocol widths and compose sizes
+  from those constants. Keep constants in the implementation file until
+  another translation unit needs them. Group size constants separately from
+  status codes.
 - Test seams get a `_for_testing` suffix (`set_socket_path_for_testing`).
+
 ## Types
 
 - `uint32_t` for status/return codes across the codebase's own functions.
 - `size_t` for sizes and lengths; `ssize_t` for `read`/`write` returns.
 - Use the platform's native type where the API dictates one (`DWORD`, `HANDLE`
   on Win32) rather than forcing a portable alias.
+- Use `typedef struct` for project-defined interface types. Share one type
+  when the operations use the same fields and invariants.
+
+## Interfaces and implementation
+
+- Keep call sites easy to read. Keep helpers private until callers outside the
+  file need them, and remove unused parameters, functions, and status values.
+- Declare locals close to first use, after any argument checks that can return
+  first. Give distinct operations separate statements when that makes the
+  sequence easier to follow, such as shifting an accumulator before merging
+  the next byte.
+- Work directly with caller-provided buffers when the API permits partial
+  progress on failure. Stage updates when the API guarantees an unchanged
+  result on failure. Keep borrowed pointers tied to storage that outlives their
+  use. Copy to caller-owned storage when a result must survive a local buffer.
+
 ## Error handling
 
 Two patterns, chosen by whether the function owns resources that need cleanup.
@@ -125,8 +146,10 @@ uint32_t get_argument_from_browser(char *argument, size_t argument_size)
 
 ## Defensive programming
 
-This is the core of the style. Treat every external call and every byte of input
-as hostile until proven otherwise.
+Validate untrusted input and public API arguments at the boundary, before
+using them or mutating state. Within trusted code, rely on caller invariants
+already established by the contract or a prior check. Keep checks for real
+failure modes, including insufficient capacity and arithmetic overflow.
 
 File-scope statics are grouped together and initialized at declaration to a
 safe sentinel, never left to implicit zero-init:
@@ -136,9 +159,9 @@ static int conn_fd = -1;
 static char socket_path[104] = "/var/run/chromium-gost-updater.sock";
 ```
 
-**Check every syscall / library call**, and on failure **log** with the failing
-function's name plus the OS error detail (`strerror(errno)` on POSIX, the numeric
-code on Win32):
+Check failure results from system and library calls. Log the failing function's
+name and OS error detail (`strerror(errno)` on POSIX, the numeric code on Win32).
+Terminate complete messages written directly to output streams with `\n`.
 
 ```c
 if (bind(listen_fd, (struct sockaddr *)&addr, sizeof(addr)) < 0) {
@@ -198,11 +221,13 @@ if (memchr(argument, '\0', bytes_read) != NULL) {
 }
 ```
 
-**Bounds-check before writing into a buffer**, and **always NUL-terminate**
-explicitly afterward:
+Check buffer capacity before access. After establishing that the position is
+within capacity, compare the requested size with `capacity - position` to
+avoid overflow in `position + size`. Reserve space for the terminator in
+text buffers and write it explicitly.
 
 ```c
-if (pos >= argument_size - 1) {
+if (argument_size == 0 || pos >= argument_size - 1) {
     installer_log("Failed to get argument: more data is in the socket: %zu", argument_size);
     return ERROR_MORE_DATA;
 }
@@ -275,22 +300,27 @@ with per-line branches. Use `#ifndef` for cleanup that only one platform needs:
 #endif
 ```
 
-## Testing seams
+## Build and tests
 
-Expose file-scope state to tests through small `set_*_for_testing` setters that
-mutate the statics directly, applying the same bounded-copy discipline as
-production code.
+- In CMake, set shared compiler options and target defaults at the scope where
+  all intended targets inherit them. Use per-target settings for exceptions.
+- Use the project's shared test runner and reuse its assertion helpers. Give
+  distinct behaviors separate test cases, and move setup shared by every
+  iteration out of loops when it can be reused safely.
+- Exercise valid calls, reachable boundary cases, and failures the API promises
+  to handle. Keep representative coverage consistent across related types.
+  Check relevant output values and cursor state after both success and failure.
+- When a test needs to control file-scope state, expose a small
+  `set_*_for_testing` setter and apply the production validation and copy rules.
 
 ## Quick checklist
 
-Before considering C code done — formatting isn't on this list, since
-clang-format handles that downstream:
-
+- [ ] Run the project's `clang-format` entry point on changed C files, or run the formatter directly when needed.
 - [ ] `snake_case` functions/variables, `UPPER_SNAKE_CASE` macros/constants, `_for_testing` suffix on test seams.
 - [ ] No comments unless truly unavoidable; no commented-out code.
-- [ ] Every syscall/library return checked and logged on failure.
+- [ ] Check and log syscall and library failures.
 - [ ] Resource-owning functions use the `goto done` single-label pattern with a non-success default `error_code`.
 - [ ] `EINTR` retried; partial I/O looped; `n == 0` handled.
-- [ ] Untrusted input bounds-checked, NUL-rejected, and buffers explicitly NUL-terminated.
+- [ ] Validate external input, check remaining capacity, and terminate text buffers explicitly.
 - [ ] Structs `= { 0 }`-initialized; fds/handles reset to sentinels after close; file-scope statics initialized to a safe sentinel.
 - [ ] `strncpy` + forced terminator instead of `strcpy`.
