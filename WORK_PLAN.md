@@ -43,3 +43,10 @@ retrieving results; no passing CI result is claimed.
 
 - [x] 02.1 Add the existing `c-programming` skill and link it from the README.
   Depends on 01.1–01.4. Verify the YAML frontmatter, local links, and whitespace.
+
+## Increment 03: Publish the C++ programming skill
+
+- [x] 03.1 Add a standalone `cpp-programming` skill structured like the C skill
+  and link it from the README. Depends on 02.1 for the skill structure. Verify
+  the YAML frontmatter, local links, workflow pin, and whitespace. Compile and
+  exercise the standard-library examples.
